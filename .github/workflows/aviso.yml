@@ -1,0 +1,55 @@
+name: Aviso de aniversarios
+
+on:
+  schedule:
+    # Horario em UTC: 10:13 e 11:43 = 7:13 e 8:43 no Piaui, de segunda a sexta
+    - cron: '13 10 * * 1-5'
+    - cron: '43 11 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      modo:
+        description: 'teste = manda uma mensagem de teste | normal = roda como no dia a dia'
+        type: choice
+        options: [teste, normal]
+        default: teste
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aviso-aniversarios
+  cancel-in-progress: false
+
+jobs:
+  avisar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+
+      - name: Avisar no Teams
+        env:
+          TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+          CHAVE_LISTA: ${{ secrets.CHAVE_LISTA }}
+          MODO: ${{ inputs.modo || 'normal' }}
+          LINK_DASH: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+        run: node robo/aviso.mjs
+
+      - name: Salvar o registro de enviados
+        if: always()
+        run: |
+          git add dados/enviados.json
+          if git diff --cached --quiet; then
+            echo "Nada novo para registrar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Registra aviso enviado"
+          for i in 1 2 3; do
+            git pull --rebase && git push && exit 0
+            sleep 5
+          done
+          exit 1
