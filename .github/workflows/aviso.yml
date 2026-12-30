@@ -1,8 +1,11 @@
 name: Aviso de aniversarios
 
 on:
+  # Disparo principal: flow agendado no Power Automate
+  repository_dispatch:
+    types: [aviso]
   schedule:
-    # Horario em UTC: 10:13 e 11:43 = 7:13 e 8:43 no Piaui, de segunda a sexta
+    # Reserva, o GitHub pode atrasar ou pular. Horario em UTC: 10:13 e 11:43 = 7:13 e 8:43 no Piaui, de segunda a sexta
     - cron: '13 10 * * 1-5'
     - cron: '43 11 * * 1-5'
   workflow_dispatch:
